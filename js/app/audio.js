@@ -10,69 +10,28 @@ export function createAudio() {
   const MAXV = 90;
   const counts = { beeps: 0, alarms: 0, fx: 0, arrestOn: 0 };
   const MASTER = 0.9;
-  /* p65: arka plan müziği. Ses dosyası yok: yavaş pad akorları, seyrek piyano benzeri notalar, hafif yankı. Çok kısık çalar;
-     kırmızı alarmda daha da kısılır, kalp durmasında susar. Aynı çizici canlıda ve örnek kayıtta (ornek) kullanılır. */
-  const MUZIK = 0.12, AKOR_SN = 9;
-  const AKOR = [[57, 60, 64, 71], [53, 57, 60, 64], [48, 55, 59, 64], [55, 59, 62, 69]];   /* La minör(9) · Fa maj7 · Do maj7 · Sol(9), MIDI */
-  const hz = m => 440 * Math.pow(2, (m - 69) / 12);
-  let mzGain = null, mzIn = null, mzSt = null, mzHedef = MUZIK, mzSayac = 0;
-  const mzDurum = t => ({ akorT: t, akorI: 0, notaT: t + 2.5, t0: t, tohum: 20261215 });
-  const mzRnd = st => { st.tohum = (st.tohum * 1664525 + 1013904223) >>> 0; return st.tohum / 4294967296; };
-  function muzikYol(ctx, hedef) {   /* giriş düğümü: kuru yol + yumuşak yankı */
-    const giris = ctx.createGain(); giris.gain.value = 0.34;
-    const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 2600; lp.Q.value = 0.3;
-    const dl = ctx.createDelay(1.0); dl.delayTime.value = 0.43;
-    const fb = ctx.createGain(); fb.gain.value = 0.34;
-    const ys = ctx.createGain(); ys.gain.value = 0.5;
-    giris.connect(lp); lp.connect(hedef); lp.connect(dl); dl.connect(fb); fb.connect(dl); dl.connect(ys); ys.connect(hedef);
-    return giris;
-  }
-  function mzSes(ctx, out, tip, f, t, zarf, bit) {
-    const o = ctx.createOscillator(), g = ctx.createGain(); o.type = tip; o.frequency.value = f;
-    g.gain.setValueAtTime(0.0001, t); zarf(g.gain); o.connect(g); g.connect(out); o.start(t); o.stop(bit + 0.05); mzSayac++;
-  }
-  function muzikCiz(ctx, out, t1, st) {   /* st'den t1'e kadar olan akorları ve notaları zamanlar */
-    while (st.akorT < t1) {
-      const a = AKOR[st.akorI % AKOR.length], t = st.akorT, bit = t + AKOR_SN + 4.5;
-      const pad = v => p => { p.linearRampToValueAtTime(v, t + 3.6); p.setValueAtTime(v, t + AKOR_SN); p.linearRampToValueAtTime(0.0001, bit); };
-      a.forEach((m, i) => { mzSes(ctx, out, 'sine', hz(m), t, pad(0.2), bit); mzSes(ctx, out, 'triangle', hz(m) * 1.004, t, pad(0.07), bit); if (i === 0) mzSes(ctx, out, 'sine', hz(m - 12), t, pad(0.16), bit); });
-      st.akorT += AKOR_SN; st.akorI++;
-    }
-    while (st.notaT < t1) {
-      const t = st.notaT, a = AKOR[Math.max(0, Math.floor((t - st.t0) / AKOR_SN)) % AKOR.length];
-      const m = a[Math.floor(mzRnd(st) * a.length)] + (mzRnd(st) < 0.35 ? 24 : 12), v = 0.3 + mzRnd(st) * 0.3, bit = t + 3.6;
-      const vur = k => p => { p.linearRampToValueAtTime(v * k, t + 0.014); p.exponentialRampToValueAtTime(0.0001, bit); };
-      mzSes(ctx, out, 'sine', hz(m), t, vur(1), bit); mzSes(ctx, out, 'sine', hz(m) * 2, t, vur(0.22), bit); mzSes(ctx, out, 'triangle', hz(m) * 3.01, t, vur(0.05), bit);
-      if (mzRnd(st) < 0.3) { const m2 = a[Math.floor(mzRnd(st) * a.length)] + 12, t2 = t + 0.55, b2 = t2 + 3.2; mzSes(ctx, out, 'sine', hz(m2), t2, p => { p.linearRampToValueAtTime(v * 0.7, t2 + 0.014); p.exponentialRampToValueAtTime(0.0001, b2); }, b2); }
-      st.notaT += 2.4 + mzRnd(st) * 4.2;
-    }
-  }
-  function muzikPlan() {
-    try {
-      if (!ac || !mzIn || muted || ac.state !== 'running' || (typeof document !== 'undefined' && document.hidden)) return;
-      const now = ac.currentTime;
-      if (!mzSt || mzSt.akorT < now - 1) mzSt = mzDurum(now + 0.15);   /* ilk kez ya da uzun aradan sonra: baştan */
-      muzikCiz(ac, mzIn, now + 2.5, mzSt);
-    } catch (e) { /* müzik oyunu asla bozmaz */ }
-  }
+  /* p64: arka plan müziği. Çok kısık çalar; kırmızı alarmda daha da kısılır, kalp durmasında susar. Dosya yoksa hiçbir şey olmaz. */
+  const MUZIK = 0.11, MUZIK_YOL = 'audio/muzik.mp3';   /* kayıt ortalaması ~-24 dB; çok kısık arka plan */
+  let mz = null, mzGain = null, mzDenendi = false, mzHedef = MUZIK;
   function muzikKur() {
-    if (mzGain || !ac || !master) return;
-    mzGain = ac.createGain(); mzGain.gain.value = 0; mzGain.connect(master);
-    mzGain.gain.setTargetAtTime(MUZIK, ac.currentTime + 0.3, 2.0);
-    mzIn = muzikYol(ac, mzGain);
-    if (typeof setInterval !== 'undefined') setInterval(muzikPlan, 700);
+    if (mzDenendi || !ac || !master || typeof Audio === 'undefined') return;
+    mzDenendi = true;
+    try {
+      const e = new Audio(MUZIK_YOL); e.loop = true; e.preload = 'auto';
+      e.addEventListener('error', () => { mz = null; });
+      mzGain = ac.createGain(); mzGain.gain.value = 0;
+      ac.createMediaElementSource(e).connect(mzGain); mzGain.connect(master);
+      mzGain.gain.setTargetAtTime(MUZIK, ac.currentTime + 0.4, 2.5);   /* yavaşça girer */
+      mz = e;
+    } catch (e) { mz = null; }
   }
+  function muzikCal() { try { if (mz && mz.paused && !muted && !(typeof document !== 'undefined' && document.hidden)) { const p = mz.play(); if (p && p.catch) p.catch(() => {}); } } catch (e) { /* yok */ } }
+  function muzikDur() { try { if (mz && !mz.paused) mz.pause(); } catch (e) { /* yok */ } }
   function muzikSeviye(view) {
     if (!mzGain || !ac) return;
     const lv = view ? (view.alarms || []).reduce((m, a) => Math.max(m, a.lvl), 0) : 0;
     const h = view && view.arrest ? 0 : (lv >= 2 ? MUZIK * 0.35 : MUZIK);
     if (h !== mzHedef) { mzHedef = h; mzGain.gain.setTargetAtTime(h, ac.currentTime, 0.9); }
-  }
-  function ornek(sn) {   /* aynı müziğin sn saniyelik kaydı (dinletmek için); Promise<AudioBuffer> */
-    const OC = window.OfflineAudioContext || window.webkitOfflineAudioContext, oc = new OC(1, Math.round(22050 * sn), 22050);
-    const g = oc.createGain(); g.gain.value = 1; g.connect(oc.destination);
-    muzikCiz(oc, muzikYol(oc, g), sn, mzDurum(0.2));
-    return oc.startRendering();
   }
 
   /* bip durumu */
@@ -111,10 +70,11 @@ export function createAudio() {
         muzikKur();
         if (!hooked && typeof document !== 'undefined' && document.addEventListener) {
           hooked = true;
-          document.addEventListener('visibilitychange', () => { if (!document.hidden) wake(); });
+          document.addEventListener('visibilitychange', () => { if (document.hidden) muzikDur(); else { wake(); muzikCal(); } });
         }
       }
       wake();
+      muzikCal();
     } catch (e) { ac = null; }
   }
   function wake() {
@@ -123,6 +83,7 @@ export function createAudio() {
 
   function setMuted(m) {
     muted = !!m;
+    if (muted) muzikDur(); else muzikCal();
     if (master && ac) {
       const t = ac.currentTime;
       try { master.gain.cancelScheduledValues(t); master.gain.setValueAtTime(master.gain.value, t); } catch (e) { /* yok */ }
@@ -261,7 +222,7 @@ export function createAudio() {
   /* ---------- ana döngü ---------- */
   function tick(view, dtRealSec, speed) {
     if (!ac || !view || ac.state !== 'running') return;
-    try { muzikSeviye(view); muzikPlan(); step(view, dtRealSec, speed); } catch (e) { /* ses oyunu asla bozmaz */ }
+    try { muzikSeviye(view); step(view, dtRealSec, speed); } catch (e) { /* ses oyunu asla bozmaz */ }
   }
 
   function setBed(v, now) { if (v !== bedOn) { bedOn = v; bedGain.gain.setTargetAtTime(v, now, 0.5); } }
@@ -425,6 +386,6 @@ export function createAudio() {
     } catch (e) { /* yok */ }
   }
 
-  function stats() { return { live, ...counts, state: ac ? ac.state : 'none', muted, muzik: mzSayac, muzikHedef: mzHedef }; }
-  return { unlock, setMuted, tick, fx, pauseAlarms, alarmPauseLeft, beep, playAlarm, stats, ornek };
+  function stats() { return { live, ...counts, state: ac ? ac.state : 'none', muted, muzik: mz ? (mz.paused ? 'durdu' : 'çalıyor') : (mzDenendi ? 'yok' : 'kurulmadı'), muzikHedef: mzHedef, muzikSn: mz ? Math.round(mz.currentTime * 10) / 10 : 0 }; }
+  return { unlock, setMuted, tick, fx, pauseAlarms, alarmPauseLeft, beep, playAlarm, stats };
 }

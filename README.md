@@ -11,7 +11,7 @@ Tarayıcıda oynanan bir anestezi nöbeti simülasyonu. Saat 23:42, nöbetçi an
 - İlaçlar için basit farmakokinetik model; hasta verdiğiniz doza ve zamana göre tepki verir
 - Altı vaka, ilk vakada isteğe bağlı etkileşimli rehber
 - Önce telefon için tasarlandı: yatay ekran, dokunmatik
-- Tüm sesler ve arka plan müziği tarayıcıda sentezlenir; ses dosyası yoktur
+- Monitör ve alarm sesleri tarayıcıda sentezlenir; tek ses dosyası kısık çalan arka plan müziğidir
 - Derleme adımı ve bağımlılık yoktur; düz HTML, CSS ve JavaScript
 
 ## Çalıştırma
@@ -45,6 +45,7 @@ node tests/akis.test.js
 | `js/app/` | Sunum: sahne, monitör, arayüz, rehber, ses |
 | `css/` | Arayüz stilleri |
 | `img/` | Açılış görseli |
+| `audio/` | Arka plan müziği |
 | `vendor/three/` | three.js (MIT lisansı, bkz. `vendor/three/LICENSE`) |
 | `tests/` | Node testleri |
 
