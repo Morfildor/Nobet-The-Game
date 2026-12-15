@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#06141a">
+<title>Nöbet</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="css/style.css">
+<script type="importmap">{"imports":{"three":"./vendor/three/build/three.module.min.js","three/addons/":"./vendor/three/addons/"}}</script>
+</head>
+<body>
+<canvas id="gl"></canvas>
+<div id="ui">
+  <div id="top">
+    <button id="mini" aria-label="Monitör"><canvas id="miniCanvas" width="640" height="360"></canvas><span id="alarmBar"></span></button>
+    <div id="topRight">
+      <button id="btnAlarm" class="pill" hidden>Alarm sesi</button>
+      <span id="clock">23:42</span>
+      <div id="speed" role="group" aria-label="Zaman hızı">
+        <button data-s="0" aria-label="Duraklat"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><rect x="6" y="5" width="4" height="14" rx="1" fill="currentColor"/><rect x="14" y="5" width="4" height="14" rx="1" fill="currentColor"/></svg></button><button data-s="1" class="on" aria-label="Hız 1">×1</button><button data-s="4" aria-label="Hız 4">×4</button><button data-s="10" aria-label="Hız 10">×10</button>
+      </div>
+      <button id="btnDefter" class="pill">Defter <b id="defterN">0</b></button>
+      <button id="btnSes" class="pill" aria-pressed="true">Ses</button>
+    </div>
+  </div>
+  <div id="vit"></div>
+  <nav id="stations"></nav>
+  <div id="dock" hidden></div>
+  <div id="busy" hidden><i></i><span></span></div>
+  <aside id="panel" hidden><header><h2></h2><button class="all" aria-label="Tümünü göster">Tümü</button><button class="x" aria-label="Kapat">×</button></header><div class="body"></div></aside>
+  <div id="rooms" hidden></div><div id="fade"></div><div id="now"></div><div id="toasts"></div>
+  <div id="bubbles"></div>
+  <div id="dialog" hidden><canvas class="portrait" width="144" height="144"></canvas><div class="box"><div class="who"></div><p class="text"></p><span class="next">▼</span></div></div>
+  <div id="overlay" hidden></div>
+  <div id="rotate"><div class="ust"><h1>NÖBET</h1><p>Saat 23:42. Nöbetçi sizsiniz.</p></div><button id="rotateGo" type="button">Oyuna başla</button><small>Oyun tam ekran ve yatay açılır.</small><small id="rotateNot" hidden>Bu tarayıcı tam ekranı açamadı. Otomatik döndürmeyi açıp telefonu yan çevirin.</small></div>
+</div>
+<script src="js/util.js"></script>
+<script src="js/pk.js"></script>
+<script src="js/waves.js"></script>
+<script src="js/data.js"></script>
+<script src="js/patient.js"></script>
+<script src="js/conditions.js"></script>
+<script src="js/world.js"></script>
+<script type="module" src="js/app/main.js"></script>
+</body>
+</html>
